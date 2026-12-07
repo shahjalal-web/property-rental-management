@@ -1,0 +1,17 @@
+id,name,model_id,group_id/id,operation,domain
+access_rental_property_user,Property: user,rental.property,property_rental.group_rental_user,cru,
+access_rental_property_manager,Property: manager,rental.property,property_rental.group_rental_manager,crud,
+rule_rental_property_company,Property: multi-company,rental.property,,crud,"[('company_id', 'in', company_ids)]"
+access_rental_property_tag_user,Amenity: user,rental.property.tag,property_rental.group_rental_user,r,
+access_rental_property_tag_manager,Amenity: manager,rental.property.tag,property_rental.group_rental_manager,crud,
+access_rental_contract_user,Contract: user,rental.contract,property_rental.group_rental_user,cru,
+access_rental_contract_manager,Contract: manager,rental.contract,property_rental.group_rental_manager,crud,
+rule_rental_contract_company,Contract: multi-company,rental.contract,,crud,"[('company_id', 'in', company_ids)]"
+access_rental_meter_reading_user,Meter reading: user,rental.meter.reading,property_rental.group_rental_user,crud,
+rule_rental_meter_reading_company,Meter reading: multi-company,rental.meter.reading,,crud,"[('company_id', 'in', company_ids)]"
+access_rental_maintenance_user,Maintenance: user,rental.maintenance.request,property_rental.group_rental_user,cru,
+access_rental_maintenance_manager,Maintenance: manager,rental.maintenance.request,property_rental.group_rental_manager,crud,
+rule_rental_maintenance_company,Maintenance: multi-company,rental.maintenance.request,,crud,"[('company_id', 'in', company_ids)]"
+access_rental_contract_renew_user,Renew wizard,rental.contract.renew,property_rental.group_rental_user,crud,
+access_rental_deposit_refund_user,Deposit refund wizard,rental.deposit.refund,property_rental.group_rental_user,crud,
+access_rental_owner_statement_manager,Owner statement wizard,rental.owner.statement,property_rental.group_rental_manager,crud,

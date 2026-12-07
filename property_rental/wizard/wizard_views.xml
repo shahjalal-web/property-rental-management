@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="rental_contract_renew_view_form" model="ir.ui.view">
+        <field name="name">rental.contract.renew.form</field>
+        <field name="model">rental.contract.renew</field>
+        <field name="arch" type="xml">
+            <form string="Renew Contract">
+                <group>
+                    <group>
+                        <field name="contract_id"/>
+                        <field name="start_date" required="1"/>
+                        <field name="end_date" required="1"/>
+                    </group>
+                    <group>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="current_rent"/>
+                        <field name="increase_percent"/>
+                        <field name="new_rent" required="1"/>
+                    </group>
+                </group>
+                <p class="text-muted">
+                    A new draft contract is created. Starting it ends the current contract automatically.
+                </p>
+                <footer>
+                    <button name="action_renew" type="object" string="Create Renewal" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="rental_deposit_refund_view_form" model="ir.ui.view">
+        <field name="name">rental.deposit.refund.form</field>
+        <field name="model">rental.deposit.refund</field>
+        <field name="arch" type="xml">
+            <form string="Refund Security Deposit">
+                <group>
+                    <field name="contract_id"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="deposit_amount"/>
+                    <field name="deduction_amount"/>
+                    <field name="deduction_reason" invisible="not deduction_amount"
+                           required="deduction_amount" placeholder="e.g. Broken window, unpaid electricity bill"/>
+                    <field name="refund_amount" class="fw-bold"/>
+                </group>
+                <footer>
+                    <button name="action_refund" type="object" string="Create Credit Note" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="rental_owner_statement_view_form" model="ir.ui.view">
+        <field name="name">rental.owner.statement.form</field>
+        <field name="model">rental.owner.statement</field>
+        <field name="arch" type="xml">
+            <form string="Owner Statement">
+                <group>
+                    <field name="owner_id"/>
+                    <label for="date_from" string="Period"/>
+                    <div class="o_row">
+                        <field name="date_from"/>
+                        <span>to</span>
+                        <field name="date_to"/>
+                    </div>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </group>
+                <p class="text-muted">
+                    Lists the rent collected on the owner's properties, the management fee and the net amount payable.
+                </p>
+                <footer>
+                    <button name="action_print" type="object" string="Print" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="rental_owner_statement_action" model="ir.actions.act_window">
+        <field name="name">Owner Statement</field>
+        <field name="res_model">rental.owner.statement</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

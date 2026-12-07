@@ -1,0 +1,32 @@
+.o_rental_dashboard {
+    .o_rental_kpi {
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+        }
+    }
+
+    .o_rental_chart {
+        height: 220px;
+    }
+
+    .o_rental_bars {
+        height: 190px;
+    }
+
+    .o_rental_bar {
+        width: 18px;
+        min-height: 2px;
+        border-radius: 4px 4px 0 0;
+    }
+
+    .o_rental_legend {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+    }
+}

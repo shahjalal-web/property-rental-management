@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ===================== FORM ===================== -->
+    <record id="rental_contract_view_form" model="ir.ui.view">
+        <field name="name">rental.contract.form</field>
+        <field name="model">rental.contract</field>
+        <field name="arch" type="xml">
+            <form string="Lease Contract">
+                <header>
+                    <button name="action_start" type="object" string="Start Contract"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_create_invoice" type="object" string="Invoice Next Month"
+                            class="btn-primary" invisible="state != 'running'"
+                            groups="account.group_account_invoice"/>
+                    <button name="action_invoice_deposit" type="object" string="Invoice Deposit"
+                            invisible="state != 'running' or deposit_invoice_id or not deposit_amount"
+                            groups="account.group_account_invoice"/>
+                    <button name="action_refund_deposit" type="object" string="Refund Deposit"
+                            invisible="state not in ('running', 'expired') or not deposit_invoice_id or deposit_refund_id"
+                            groups="account.group_account_invoice"/>
+                    <button name="action_renew" type="object" string="Renew"
+                            invisible="state not in ('running', 'expired')"/>
+                    <button name="action_print_agreement" type="object" string="Print Agreement"/>
+                    <button name="action_expire" type="object" string="Mark Expired"
+                            invisible="state != 'running'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state not in ('draft', 'running')"
+                            confirm="Cancel this contract? A rented property will become available again."/>
+                    <button name="action_reset_to_draft" type="object" string="Reset to Draft"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,expired"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="receipt_long"
+                                invisible="invoice_count == 0" groups="account.group_account_invoice">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                        <button name="action_view_payments" type="object" class="oe_stat_button" icon="payments"
+                                invisible="payment_count == 0" groups="account.group_account_invoice">
+                            <field name="payment_count" widget="statinfo" string="Payments"/>
+                        </button>
+                        <button name="action_view_maintenance" type="object" class="oe_stat_button" icon="build">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Maintenance</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancelled'"/>
+                    <widget name="web_ribbon" title="Overdue" bg_color="text-bg-warning"
+                            invisible="state != 'running' or overdue_amount == 0"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                        <div invisible="not previous_contract_id" class="text-muted">
+                            Renewal of <field name="previous_contract_id" class="oe_inline"/>
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Lease">
+                            <field name="property_id" readonly="state != 'draft'"/>
+                            <field name="tenant_id" readonly="state != 'draft'"
+                                   widget="res_partner_many2one"
+                                   context="{'show_address': 1, 'show_vat': True}"/>
+                            <field name="owner_id"/>
+                            <field name="manager_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Period &amp; Amount">
+                            <label for="start_date" string="Period"/>
+                            <div class="o_row">
+                                <field name="start_date" readonly="state != 'draft'"/>
+                                <span>to</span>
+                                <field name="end_date" readonly="state not in ('draft', 'running')"/>
+                            </div>
+                            <field name="duration_months"/>
+                            <field name="days_remaining" invisible="state != 'running'"
+                                   decoration-danger="days_remaining &lt; 30"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="rent_amount" readonly="state != 'draft'"/>
+                            <field name="total_value"/>
+                            <field name="amount_received" decoration-success="amount_received &gt; 0"/>
+                            <field name="amount_due" decoration-warning="amount_due &gt; 0"/>
+                            <field name="overdue_amount" invisible="overdue_amount == 0"
+                                   decoration-danger="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Billing" name="billing">
+                            <group>
+                                <group string="Rent Invoices">
+                                    <field name="next_invoice_date" readonly="state != 'draft'"/>
+                                    <field name="late_fee_percent" readonly="state not in ('draft', 'running')"/>
+                                    <field name="grace_days" readonly="state not in ('draft', 'running')"/>
+                                    <field name="escalation_percent" readonly="state != 'draft'"/>
+                                    <field name="next_escalation_date" invisible="not next_escalation_date"/>
+                                </group>
+                                <group string="Security Deposit">
+                                    <field name="deposit_amount" readonly="state != 'draft'"/>
+                                    <field name="deposit_state" widget="badge"
+                                           decoration-success="deposit_state == 'held'"
+                                           decoration-info="deposit_state == 'invoiced'"
+                                           decoration-muted="deposit_state in ('pending', 'refunded')"/>
+                                    <field name="deposit_invoice_id" invisible="not deposit_invoice_id"/>
+                                    <field name="deposit_refund_id" invisible="not deposit_refund_id"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Payments" name="payments" groups="account.group_account_invoice">
+                            <group>
+                                <group>
+                                    <field name="amount_invoiced"/>
+                                    <field name="amount_received"/>
+                                </group>
+                                <group>
+                                    <field name="amount_due"/>
+                                    <field name="last_payment_date"/>
+                                </group>
+                            </group>
+                            <field name="payment_ids" readonly="1">
+                                <list decoration-muted="state in ('draft', 'canceled', 'rejected')">
+                                    <field name="date"/>
+                                    <field name="name"/>
+                                    <field name="partner_id" string="Paid By"/>
+                                    <field name="rental_received_by_id" widget="many2one_avatar_user"/>
+                                    <field name="journal_id" string="Method"/>
+                                    <field name="memo"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total Received"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state in ('paid', 'reconciled')"/>
+                                </list>
+                            </field>
+                            <p class="text-muted small">
+                                Payments appear here when they are registered with the <b>Pay</b> button of a rent invoice.
+                            </p>
+                        </page>
+                        <page string="Utilities" name="utilities">
+                            <field name="meter_reading_ids" readonly="state not in ('draft', 'running')">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="meter_type"/>
+                                    <field name="previous_reading"/>
+                                    <field name="current_reading"/>
+                                    <field name="units" sum="Units"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="unit_price"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="invoice_id" readonly="1"/>
+                                </list>
+                            </field>
+                            <p class="text-muted small">Readings not yet invoiced are added to the next rent invoice.</p>
+                        </page>
+                        <page string="Terms &amp; Notes" name="notes">
+                            <field name="notes" placeholder="Special terms, e.g. no pets, utility bills paid by tenant..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ===================== LIST ===================== -->
+    <record id="rental_contract_view_list" model="ir.ui.view">
+        <field name="name">rental.contract.list</field>
+        <field name="model">rental.contract</field>
+        <field name="arch" type="xml">
+            <list string="Lease Contracts" decoration-muted="state in ('expired', 'cancelled')">
+                <field name="name"/>
+                <field name="property_id"/>
+                <field name="tenant_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="days_remaining" optional="show" invisible="state != 'running'"
+                       decoration-danger="days_remaining &lt; 30"/>
+                <field name="manager_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="rent_amount" sum="Total Rent"/>
+                <field name="amount_received" optional="show" decoration-success="amount_received &gt; 0"/>
+                <field name="amount_due" optional="show" decoration-warning="amount_due &gt; 0"/>
+                <field name="overdue_amount" optional="show" decoration-danger="overdue_amount &gt; 0"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state == 'draft'"
+                       decoration-success="state == 'running'"
+                       decoration-warning="state == 'expired'"
+                       decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ===================== KANBAN ===================== -->
+    <record id="rental_contract_view_kanban" model="ir.ui.view">
+        <field name="name">rental.contract.kanban</field>
+        <field name="model">rental.contract</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" sample="1" quick_create="false">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex">
+                            <field name="name" class="fw-bolder"/>
+                            <field name="rent_amount" widget="monetary" class="ms-auto fw-bold"/>
+                        </div>
+                        <field name="property_id" class="fs-5"/>
+                        <div class="d-flex gap-1 align-items-center">
+                            <i class="oi" data-icon="person" title="Tenant"/>
+                            <field name="tenant_id"/>
+                        </div>
+                        <footer class="pt-1">
+                            <div class="small text-muted">
+                                <field name="start_date"/> → <field name="end_date"/>
+                            </div>
+                            <div class="ms-auto d-flex gap-1">
+                                <field name="activity_ids" widget="kanban_activity"/>
+                                <field name="manager_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ===================== CALENDAR / PIVOT / GRAPH ===================== -->
+    <record id="rental_contract_view_calendar" model="ir.ui.view">
+        <field name="name">rental.contract.calendar</field>
+        <field name="model">rental.contract</field>
+        <field name="arch" type="xml">
+            <calendar string="Lease Contracts" date_start="start_date" date_stop="end_date"
+                      color="property_id" mode="month" quick_create="0" event_open_popup="1">
+                <field name="tenant_id"/>
+                <field name="rent_amount"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="rental_contract_view_pivot" model="ir.ui.view">
+        <field name="name">rental.contract.pivot</field>
+        <field name="model">rental.contract</field>
+        <field name="arch" type="xml">
+            <pivot string="Lease Contracts" sample="1">
+                <field name="property_id" type="row"/>
+                <field name="start_date" interval="year" type="col"/>
+                <field name="total_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="rental_contract_view_graph" model="ir.ui.view">
+        <field name="name">rental.contract.graph</field>
+        <field name="model">rental.contract</field>
+        <field name="arch" type="xml">
+            <graph string="Lease Contracts" type="bar" sample="1">
+                <field name="property_id"/>
+                <field name="rent_amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ===================== SEARCH ===================== -->
+    <record id="rental_contract_view_search" model="ir.ui.view">
+        <field name="name">rental.contract.search</field>
+        <field name="model">rental.contract</field>
+        <field name="arch" type="xml">
+            <search string="Lease Contracts">
+                <field name="name"/>
+                <field name="property_id"/>
+                <field name="tenant_id"/>
+                <field name="owner_id"/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_running" string="Running" domain="[('state', '=', 'running')]"/>
+                <filter name="filter_expired" string="Expired" domain="[('state', '=', 'expired')]"/>
+                <separator/>
+                <filter name="filter_expiring" string="Ending in 60 days"
+                        domain="[('state', '=', 'running'), ('end_date', '&lt;=', (context_today() + relativedelta(days=60)).strftime('%Y-%m-%d'))]"/>
+                <filter name="filter_my" string="My Contracts" domain="[('manager_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_start_date" string="Start Date" date="start_date"/>
+                <group>
+                    <filter name="group_property" string="Property" context="{'group_by': 'property_id'}"/>
+                    <filter name="group_tenant" string="Tenant" context="{'group_by': 'tenant_id'}"/>
+                    <filter name="group_owner" string="Owner" context="{'group_by': 'owner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ===================== ACTIONS ===================== -->
+    <record id="rental_contract_action" model="ir.actions.act_window">
+        <field name="name">Lease Contracts</field>
+        <field name="res_model">rental.contract</field>
+        <field name="view_mode">list,kanban,form,calendar,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first lease contract</p>
+            <p>Starting a contract marks the property as rented and schedules monthly rent invoices.</p>
+        </field>
+    </record>
+
+    <record id="rental_tenant_action" model="ir.actions.act_window">
+        <field name="name">Tenants</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('rental_contract_ids', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tenants yet</p>
+            <p>A contact appears here once a lease contract is created for them.</p>
+        </field>
+    </record>
+
+    <record id="rental_tenant_view_list" model="ir.ui.view">
+        <field name="name">res.partner.list.rental.tenant</field>
+        <field name="model">res.partner</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Tenants">
+                <field name="complete_name" string="Name"/>
+                <field name="phone" optional="show"/>
+                <field name="email" optional="show"/>
+                <field name="rental_contract_count" string="Leases"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="rental_amount_received" decoration-success="rental_amount_received &gt; 0"/>
+                <field name="rental_amount_due" decoration-danger="rental_amount_due &gt; 0"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="rental_tenant_action_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">kanban</field>
+        <field name="act_window_id" ref="rental_tenant_action"/>
+    </record>
+
+    <record id="rental_tenant_action_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="rental_tenant_view_list"/>
+        <field name="act_window_id" ref="rental_tenant_action"/>
+    </record>
+
+    <record id="rental_meter_reading_action" model="ir.actions.act_window">
+        <field name="name">Meter Readings</field>
+        <field name="res_model">rental.meter.reading</field>
+        <field name="view_mode">list,pivot,graph</field>
+    </record>
+
+    <record id="rental_meter_reading_view_list" model="ir.ui.view">
+        <field name="name">rental.meter.reading.list</field>
+        <field name="model">rental.meter.reading</field>
+        <field name="arch" type="xml">
+            <list string="Meter Readings" editable="top">
+                <field name="contract_id" domain="[('state', '=', 'running')]"/>
+                <field name="property_id"/>
+                <field name="date"/>
+                <field name="meter_type"/>
+                <field name="previous_reading"/>
+                <field name="current_reading"/>
+                <field name="units" sum="Units"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="unit_price"/>
+                <field name="amount" sum="Total"/>
+                <field name="invoice_id" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="rental_meter_reading_view_search" model="ir.ui.view">
+        <field name="name">rental.meter.reading.search</field>
+        <field name="model">rental.meter.reading</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="contract_id"/>
+                <field name="property_id"/>
+                <filter name="filter_not_invoiced" string="Not Invoiced" domain="[('invoice_id', '=', False)]"/>
+                <group>
+                    <filter name="group_type" string="Meter Type" context="{'group_by': 'meter_type'}"/>
+                    <filter name="group_property" string="Property" context="{'group_by': 'property_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+</odoo>

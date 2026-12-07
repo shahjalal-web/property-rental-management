@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="portal_breadcrumbs_rental" name="Portal breadcrumbs: leases" inherit_id="portal.portal_breadcrumbs" priority="40">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'rental_leases'" class="breadcrumb-item active">My Leases</li>
+            <t t-if="page_name == 'rental_lease'">
+                <li class="breadcrumb-item"><a href="/my/leases">My Leases</a></li>
+                <li class="breadcrumb-item active" t-out="contract.name"/>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- ===================== LEASE LIST ===================== -->
+    <template id="portal_my_leases" name="My Leases">
+        <t t-call="portal.portal_layout">
+            <h3 class="mb-3">My Leases</h3>
+            <div t-if="not contracts" class="alert alert-info" role="alert">
+                You have no lease contracts yet.
+            </div>
+            <t t-if="contracts" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>Contract</th>
+                        <th>Property</th>
+                        <th>Period</th>
+                        <th class="text-end">Monthly Rent</th>
+                        <th class="text-end">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="contracts" t-as="c">
+                        <td><a t-attf-href="/my/leases/#{c.id}" t-out="c.name"/></td>
+                        <td t-out="c.property_id.name"/>
+                        <td><span t-field="c.start_date"/> – <span t-field="c.end_date"/></td>
+                        <td class="text-end"><span t-field="c.rent_amount"/></td>
+                        <td class="text-end">
+                            <span t-attf-class="badge rounded-pill #{'text-bg-success' if c.state == 'running' else 'text-bg-secondary'}"
+                                  t-field="c.state"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+
+    <!-- ===================== LEASE DETAIL ===================== -->
+    <template id="portal_lease_page" name="Lease Details">
+        <t t-call="portal.portal_layout">
+            <div t-if="submitted" class="alert alert-success" role="alert">
+                Thank you! Your maintenance request was sent to the property manager.
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <div>
+                    <h3 class="mb-0" t-out="contract.property_id.name"/>
+                    <div class="text-muted"><t t-out="contract.name"/> · <span t-field="contract.state"/></div>
+                </div>
+                <div class="ms-auto d-flex gap-2">
+                    <a class="btn btn-secondary" t-attf-href="/my/leases/#{contract.id}?report_type=pdf&amp;download=true">
+                        <i class="oi me-1" data-icon="download"/>Download Agreement
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Monthly Rent</div>
+                    <div class="fs-4 fw-bold" t-field="contract.rent_amount"/>
+                </div></div></div>
+                <div class="col-md-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Lease Period</div>
+                    <div class="fw-bold"><span t-field="contract.start_date"/> – <span t-field="contract.end_date"/></div>
+                </div></div></div>
+                <div class="col-md-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Security Deposit</div>
+                    <div class="fw-bold" t-field="contract.deposit_amount"/>
+                    <div class="small text-muted" t-field="contract.deposit_state"/>
+                </div></div></div>
+                <div class="col-md-3"><div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Amount Overdue</div>
+                    <div t-attf-class="fs-4 fw-bold #{'text-danger' if contract.overdue_amount else 'text-success'}"
+                         t-field="contract.overdue_amount"/>
+                </div></div></div>
+            </div>
+
+            <h4>Invoices</h4>
+            <div t-if="not invoices" class="text-muted mb-4">No invoices yet.</div>
+            <t t-if="invoices" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th>Date</th>
+                        <th>Due Date</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="invoices" t-as="inv">
+                        <td><a t-att-href="inv.get_portal_url()" t-out="inv.name"/></td>
+                        <td><span t-field="inv.invoice_date"/></td>
+                        <td><span t-field="inv.invoice_date_due"/></td>
+                        <td class="text-end"><span t-field="inv.amount_total"/></td>
+                        <td class="text-end">
+                            <span t-if="inv.payment_state in ('paid', 'in_payment')" class="badge rounded-pill text-bg-success">Paid</span>
+                            <span t-elif="inv.move_type == 'out_refund'" class="badge rounded-pill text-bg-info">Credit Note</span>
+                            <span t-else="" class="badge rounded-pill text-bg-warning">
+                                Due <span t-field="inv.amount_residual"/>
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </t>
+
+            <h4 class="mt-4">Maintenance Requests</h4>
+            <div t-if="not requests" class="text-muted mb-3">No requests yet.</div>
+            <t t-if="requests" t-call="portal.portal_table">
+                <thead>
+                    <tr><th>Reference</th><th>Subject</th><th>Date</th><th class="text-end">Status</th></tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="requests" t-as="req">
+                        <td t-out="req.name"/>
+                        <td t-out="req.title"/>
+                        <td><span t-field="req.request_date" t-options="{'widget': 'date'}"/></td>
+                        <td class="text-end"><span class="badge rounded-pill text-bg-light" t-field="req.state"/></td>
+                    </tr>
+                </tbody>
+            </t>
+
+            <div t-if="contract.state == 'running'" class="card mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">Report a problem</h5>
+                    <form t-attf-action="/my/leases/#{contract.id}/maintenance" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label" for="title">Subject</label>
+                                <input type="text" class="form-control" name="title" id="title" required="required"
+                                       maxlength="200" placeholder="e.g. Kitchen tap is leaking"/>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="category">Category</label>
+                                <select class="form-select" name="category" id="category">
+                                    <t t-foreach="categories" t-as="cat">
+                                        <option t-att-value="cat[0]" t-out="cat[1]"/>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Details</label>
+                                <textarea class="form-control" name="description" id="description" rows="3"/>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3">Send Request</button>
+                    </form>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

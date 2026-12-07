@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="portal_entry_my_leases" model="portal.entry">
+        <field name="name">My Leases</field>
+        <field name="description">Your rental contracts, rent invoices and maintenance requests</field>
+        <field name="url">/my/leases</field>
+        <field name="image" type="bytes" file="property_rental/static/src/img/lease.svg"/>
+        <field name="placeholder_count">rental_lease_count</field>
+        <field name="category">client_category</field>
+        <field name="sequence" eval="40"/>
+    </record>
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Adds a "Leases" smart button to the standard Contact form -->
+    <record id="res_partner_view_form_inherit_rental" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.property_rental</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button class="oe_stat_button" type="object" icon="key"
+                        name="action_view_rental_contracts"
+                        groups="property_rental.group_rental_user"
+                        invisible="rental_contract_count == 0">
+                    <field name="rental_contract_count" widget="statinfo" string="Leases"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

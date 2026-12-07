@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="ir_cron_generate_rent_invoices" model="ir.cron">
+        <field name="name">Property Rental: Generate monthly rent invoices</field>
+        <field name="model_id" ref="model_rental_contract"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_generate_invoices()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now().replace(hour=1, minute=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+    <record id="ir_cron_expire_contracts" model="ir.cron">
+        <field name="name">Property Rental: Expire contracts and renewal reminders</field>
+        <field name="model_id" ref="model_rental_contract"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_expire_and_remind()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now().replace(hour=1, minute=10) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+    <record id="ir_cron_late_fees" model="ir.cron">
+        <field name="name">Property Rental: Late fees and overdue reminders</field>
+        <field name="model_id" ref="model_rental_contract"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_apply_late_fees()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now().replace(hour=1, minute=20) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+</odoo>

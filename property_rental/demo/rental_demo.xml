@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== OWNERS & TENANTS ===================== -->
+    <record id="demo_owner_karim" model="res.partner">
+        <field name="name">Abdul Karim Holdings</field>
+        <field name="is_company" eval="True"/>
+        <field name="email">owner.karim@example.com</field>
+        <field name="phone">+880 1700 000001</field>
+        <field name="city">Dhaka</field>
+        <field name="country_id" ref="base.bd"/>
+    </record>
+    <record id="demo_owner_nasreen" model="res.partner">
+        <field name="name">Nasreen Akter</field>
+        <field name="email">nasreen.owner@example.com</field>
+        <field name="phone">+880 1700 000002</field>
+        <field name="city">Chattogram</field>
+        <field name="country_id" ref="base.bd"/>
+    </record>
+
+    <record id="demo_tenant_rahim" model="res.partner">
+        <field name="name">Rahim Uddin</field>
+        <field name="email">rahim.tenant@example.com</field>
+        <field name="phone">+880 1800 000011</field>
+        <field name="country_id" ref="base.bd"/>
+    </record>
+    <record id="demo_tenant_farhana" model="res.partner">
+        <field name="name">Farhana Islam</field>
+        <field name="email">farhana.tenant@example.com</field>
+        <field name="phone">+880 1800 000012</field>
+        <field name="country_id" ref="base.bd"/>
+    </record>
+    <record id="demo_tenant_sumon" model="res.partner">
+        <field name="name">Sumon Das</field>
+        <field name="email">sumon.tenant@example.com</field>
+        <field name="phone">+880 1800 000013</field>
+        <field name="country_id" ref="base.bd"/>
+    </record>
+    <record id="demo_tenant_techbridge" model="res.partner">
+        <field name="name">TechBridge Solutions Ltd.</field>
+        <field name="is_company" eval="True"/>
+        <field name="email">accounts@techbridge.example.com</field>
+        <field name="phone">+880 1800 000014</field>
+        <field name="country_id" ref="base.bd"/>
+    </record>
+    <record id="demo_tenant_maria" model="res.partner">
+        <field name="name">Maria Gomes</field>
+        <field name="email">maria.tenant@example.com</field>
+        <field name="phone">+880 1800 000015</field>
+        <field name="country_id" ref="base.bd"/>
+    </record>
+
+    <!-- ===================== PROPERTIES ===================== -->
+    <record id="demo_property_green_view" model="rental.property">
+        <field name="name">Green View Apartment 4B</field>
+        <field name="property_type">apartment</field>
+        <field name="owner_id" ref="demo_owner_karim"/>
+        <field name="rent_amount">25000</field>
+        <field name="deposit_amount">50000</field>
+        <field name="street">House 12, Road 7, Dhanmondi</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1205</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="area">1350</field>
+        <field name="bedrooms">3</field>
+        <field name="bathrooms">2</field>
+        <field name="floor">4</field>
+        <field name="furnishing">semi</field>
+        <field name="tag_ids" eval="[(6, 0, [ref('tag_lift'), ref('tag_generator'), ref('tag_parking'), ref('tag_security')])]"/>
+        <field name="image_1920" type="bytes" file="property_rental/static/img/demo_apartment_1.jpg"/>
+    </record>
+    <record id="demo_property_lake_tower" model="rental.property">
+        <field name="name">Lake Tower Flat 7A</field>
+        <field name="property_type">apartment</field>
+        <field name="owner_id" ref="demo_owner_karim"/>
+        <field name="rent_amount">42000</field>
+        <field name="deposit_amount">84000</field>
+        <field name="street">Gulshan Avenue</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1212</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="area">1850</field>
+        <field name="bedrooms">4</field>
+        <field name="bathrooms">3</field>
+        <field name="floor">7</field>
+        <field name="furnishing">full</field>
+        <field name="tag_ids" eval="[(6, 0, [ref('tag_lift'), ref('tag_generator'), ref('tag_gym'), ref('tag_pool'), ref('tag_wifi')])]"/>
+        <field name="image_1920" type="bytes" file="property_rental/static/img/demo_apartment_2.jpg"/>
+    </record>
+    <record id="demo_property_family_house" model="rental.property">
+        <field name="name">Family House, Uttara Sector 4</field>
+        <field name="property_type">house</field>
+        <field name="owner_id" ref="demo_owner_nasreen"/>
+        <field name="rent_amount">55000</field>
+        <field name="deposit_amount">110000</field>
+        <field name="street">Road 9, Sector 4, Uttara</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1230</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="area">2600</field>
+        <field name="bedrooms">5</field>
+        <field name="bathrooms">4</field>
+        <field name="furnishing">unfurnished</field>
+        <field name="tag_ids" eval="[(6, 0, [ref('tag_parking'), ref('tag_balcony')])]"/>
+        <field name="image_1920" type="bytes" file="property_rental/static/img/demo_house.jpg"/>
+    </record>
+    <record id="demo_property_office" model="rental.property">
+        <field name="name">Banani Business Center, Floor 6</field>
+        <field name="property_type">office</field>
+        <field name="owner_id" ref="demo_owner_karim"/>
+        <field name="rent_amount">120000</field>
+        <field name="deposit_amount">360000</field>
+        <field name="management_fee_percent">8</field>
+        <field name="street">Road 11, Banani</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1213</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="area">4200</field>
+        <field name="floor">6</field>
+        <field name="tag_ids" eval="[(6, 0, [ref('tag_lift'), ref('tag_generator'), ref('tag_security'), ref('tag_wifi'), ref('tag_parking')])]"/>
+        <field name="image_1920" type="bytes" file="property_rental/static/img/demo_office.jpg"/>
+    </record>
+    <record id="demo_property_shop" model="rental.property">
+        <field name="name">GEC Circle Shop 12</field>
+        <field name="property_type">shop</field>
+        <field name="owner_id" ref="demo_owner_nasreen"/>
+        <field name="rent_amount">35000</field>
+        <field name="deposit_amount">70000</field>
+        <field name="street">GEC Circle</field>
+        <field name="city">Chattogram</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="area">600</field>
+        <field name="tag_ids" eval="[(6, 0, [ref('tag_security')])]"/>
+        <field name="image_1920" type="bytes" file="property_rental/static/img/demo_shop.jpg"/>
+    </record>
+    <record id="demo_property_duplex" model="rental.property">
+        <field name="name">Khulshi Hill Duplex</field>
+        <field name="property_type">house</field>
+        <field name="owner_id" ref="demo_owner_nasreen"/>
+        <field name="rent_amount">65000</field>
+        <field name="deposit_amount">130000</field>
+        <field name="street">Khulshi Hill Road</field>
+        <field name="city">Chattogram</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="area">3100</field>
+        <field name="bedrooms">4</field>
+        <field name="bathrooms">4</field>
+        <field name="furnishing">full</field>
+        <field name="tag_ids" eval="[(6, 0, [ref('tag_parking'), ref('tag_balcony'), ref('tag_generator'), ref('tag_wifi')])]"/>
+        <field name="image_1920" type="bytes" file="property_rental/static/img/demo_duplex.jpg"/>
+    </record>
+
+    <!-- ===================== CONTRACTS ===================== -->
+    <record id="demo_contract_green_view" model="rental.contract">
+        <field name="property_id" ref="demo_property_green_view"/>
+        <field name="tenant_id" ref="demo_tenant_rahim"/>
+        <field name="start_date" eval="(DateTime.today().replace(day=1) - relativedelta(months=5)).strftime('%Y-%m-%d')"/>
+        <field name="end_date" eval="(DateTime.today().replace(day=1) + relativedelta(months=7, days=-1)).strftime('%Y-%m-%d')"/>
+        <field name="escalation_percent">5</field>
+        <field name="notes" type="html"><p>No pets. Tenant pays electricity and gas by meter.</p></field>
+    </record>
+    <record id="demo_contract_lake_tower" model="rental.contract">
+        <field name="property_id" ref="demo_property_lake_tower"/>
+        <field name="tenant_id" ref="demo_tenant_farhana"/>
+        <field name="start_date" eval="(DateTime.today().replace(day=1) - relativedelta(months=11)).strftime('%Y-%m-%d')"/>
+        <field name="end_date" eval="(DateTime.today().replace(day=1) + relativedelta(months=1, days=-1)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="demo_contract_family_house" model="rental.contract">
+        <field name="property_id" ref="demo_property_family_house"/>
+        <field name="tenant_id" ref="demo_tenant_sumon"/>
+        <field name="start_date" eval="(DateTime.today().replace(day=1) - relativedelta(months=3)).strftime('%Y-%m-%d')"/>
+        <field name="end_date" eval="(DateTime.today().replace(day=1) + relativedelta(months=21, days=-1)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="demo_contract_office" model="rental.contract">
+        <field name="property_id" ref="demo_property_office"/>
+        <field name="tenant_id" ref="demo_tenant_techbridge"/>
+        <field name="start_date" eval="(DateTime.today().replace(day=1) - relativedelta(months=4)).strftime('%Y-%m-%d')"/>
+        <field name="end_date" eval="(DateTime.today().replace(day=1) + relativedelta(months=32, days=-1)).strftime('%Y-%m-%d')"/>
+        <field name="escalation_percent">7</field>
+        <field name="late_fee_percent">2</field>
+    </record>
+    <record id="demo_contract_duplex_draft" model="rental.contract">
+        <field name="property_id" ref="demo_property_duplex"/>
+        <field name="tenant_id" ref="demo_tenant_maria"/>
+        <field name="start_date" eval="(DateTime.today().replace(day=1) + relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+        <field name="end_date" eval="(DateTime.today().replace(day=1) + relativedelta(months=13, days=-1)).strftime('%Y-%m-%d')"/>
+    </record>
+
+    <function model="rental.contract" name="action_start"
+              eval="[[ref('demo_contract_green_view'), ref('demo_contract_lake_tower'), ref('demo_contract_family_house'), ref('demo_contract_office')]]"/>
+
+    <!-- ===================== METER READINGS ===================== -->
+    <record id="demo_reading_green_1" model="rental.meter.reading">
+        <field name="contract_id" ref="demo_contract_green_view"/>
+        <field name="date" eval="(DateTime.today().replace(day=1) - relativedelta(months=5)).strftime('%Y-%m-%d')"/>
+        <field name="meter_type">electricity</field>
+        <field name="previous_reading">12000</field>
+        <field name="current_reading">12000</field>
+        <field name="unit_price">9</field>
+    </record>
+    <record id="demo_reading_green_2" model="rental.meter.reading">
+        <field name="contract_id" ref="demo_contract_green_view"/>
+        <field name="date" eval="(DateTime.today().replace(day=1) - relativedelta(days=1)).strftime('%Y-%m-%d')"/>
+        <field name="meter_type">electricity</field>
+        <field name="current_reading">12340</field>
+    </record>
+
+    <!-- Create the invoices of the months already passed, then pay all but the latest -->
+    <function model="rental.contract" name="_cron_generate_invoices"/>
+    <function model="rental.contract" name="_demo_pay_old_invoices"/>
+    <function model="rental.contract" name="action_invoice_deposit"
+              eval="[[ref('demo_contract_green_view'), ref('demo_contract_office')]]"/>
+
+    <!-- ===================== MAINTENANCE ===================== -->
+    <record id="demo_maintenance_tap" model="rental.maintenance.request">
+        <field name="title">Kitchen tap is leaking</field>
+        <field name="description">Water drips all night from the kitchen tap.</field>
+        <field name="property_id" ref="demo_property_green_view"/>
+        <field name="contract_id" ref="demo_contract_green_view"/>
+        <field name="tenant_id" ref="demo_tenant_rahim"/>
+        <field name="category">plumbing</field>
+        <field name="priority">2</field>
+    </record>
+    <record id="demo_maintenance_ac" model="rental.maintenance.request">
+        <field name="title">AC not cooling in meeting room</field>
+        <field name="property_id" ref="demo_property_office"/>
+        <field name="contract_id" ref="demo_contract_office"/>
+        <field name="tenant_id" ref="demo_tenant_techbridge"/>
+        <field name="category">appliance</field>
+        <field name="priority">3</field>
+        <field name="state">in_progress</field>
+        <field name="cost">4500</field>
+    </record>
+    <record id="demo_maintenance_paint" model="rental.maintenance.request">
+        <field name="title">Repaint living room before move-in</field>
+        <field name="property_id" ref="demo_property_duplex"/>
+        <field name="category">cleaning</field>
+        <field name="state">done</field>
+        <field name="cost">18000</field>
+    </record>
+</odoo>

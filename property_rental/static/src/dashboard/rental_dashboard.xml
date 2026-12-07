@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="property_rental.RentalDashboard">
+        <div class="o_rental_dashboard h-100 overflow-auto bg-view">
+            <div class="container-fluid py-4 px-4">
+                <div class="d-flex align-items-center mb-4">
+                    <h2 class="mb-0">Property Rental Overview</h2>
+                    <button class="btn btn-secondary ms-auto" t-on-click="() => this.load()">
+                        <i class="oi me-1" data-icon="autorenew"/>Refresh
+                    </button>
+                </div>
+
+                <div t-if="!this.state.data" class="text-center text-muted py-5">Loading...</div>
+                <t t-else="">
+                    <t t-set="d" t-value="this.state.data"/>
+                    <!-- KPI cards -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-lg-3">
+                            <div class="o_rental_kpi card h-100" t-on-click="() => this.openProperties()">
+                                <div class="card-body">
+                                    <div class="text-muted small">Occupancy</div>
+                                    <div class="fs-2 fw-bold"><t t-out="d.occupancy"/>%</div>
+                                    <div class="progress mt-2" style="height: 6px;">
+                                        <div class="progress-bar bg-success" t-attf-style="width: {{d.occupancy}}%"/>
+                                    </div>
+                                    <div class="small mt-2">
+                                        <t t-out="d.rented"/> rented · <t t-out="d.available"/> available · <t t-out="d.maintenance"/> in maintenance
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="o_rental_kpi card h-100" t-on-click="() => this.openRunningContracts()">
+                                <div class="card-body">
+                                    <div class="text-muted small">Monthly Rent Roll</div>
+                                    <div class="fs-2 fw-bold text-primary" t-out="d.rent_roll"/>
+                                    <div class="small mt-2"><t t-out="d.running_count"/> running contracts</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="o_rental_kpi card h-100" t-on-click="() => this.openOverdue()">
+                                <div class="card-body">
+                                    <div class="text-muted small">Overdue Rent</div>
+                                    <div t-attf-class="fs-2 fw-bold {{ d.overdue_count ? 'text-danger' : 'text-success' }}" t-out="d.overdue_amount"/>
+                                    <div class="small mt-2"><t t-out="d.overdue_count"/> unpaid invoices past due</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="o_rental_kpi card h-100" t-on-click="() => this.openMaintenance()">
+                                <div class="card-body">
+                                    <div class="text-muted small">Open Maintenance</div>
+                                    <div t-attf-class="fs-2 fw-bold {{ d.open_requests ? 'text-warning' : '' }}" t-out="d.open_requests"/>
+                                    <div class="small mt-2">requests to handle</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Money received vs. still due (all time) -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="o_rental_kpi card h-100 border-success" t-on-click="() => this.openPayments()">
+                                <div class="card-body d-flex align-items-center">
+                                    <i class="oi fs-1 text-success me-3" data-icon="payments"/>
+                                    <div class="flex-fill">
+                                        <div class="text-muted small">Total Rent Received</div>
+                                        <div class="fs-2 fw-bold text-success" t-out="d.total_received"/>
+                                        <div class="small"><t t-out="d.payments_count"/> payments · <t t-out="d.collection_rate"/>% of invoiced rent collected</div>
+                                        <div class="progress mt-2" style="height: 6px;">
+                                            <div class="progress-bar bg-success" t-attf-style="width: {{d.collection_rate}}%"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="o_rental_kpi card h-100 border-danger" t-on-click="() => this.openDue()">
+                                <div class="card-body d-flex align-items-center">
+                                    <i class="oi fs-1 text-danger me-3" data-icon="hourglass_top"/>
+                                    <div class="flex-fill">
+                                        <div class="text-muted small">Total Rent Due</div>
+                                        <div t-attf-class="fs-2 fw-bold {{ d.due_count ? 'text-danger' : 'text-success' }}" t-out="d.total_due"/>
+                                        <div class="small"><t t-out="d.due_count"/> unpaid invoices (<t t-out="d.overdue_count"/> past due)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Invoiced vs collected -->
+                        <div class="col-lg-7">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">Rent: invoiced vs collected (last 6 months)</h5>
+                                    <div class="o_rental_chart d-flex align-items-end gap-3 mt-3">
+                                        <t t-foreach="d.months" t-as="m" t-key="m.label">
+                                            <div class="flex-fill text-center">
+                                                <div class="o_rental_bars d-flex align-items-end justify-content-center gap-1">
+                                                    <div class="o_rental_bar bg-primary opacity-50"
+                                                         t-attf-style="height: {{m.invoiced_pct}}%"
+                                                         t-att-title="'Invoiced: ' + m.invoiced_display"/>
+                                                    <div class="o_rental_bar bg-success"
+                                                         t-attf-style="height: {{m.collected_pct}}%"
+                                                         t-att-title="'Collected: ' + m.collected_display"/>
+                                                </div>
+                                                <div class="small text-muted mt-1" t-out="m.label"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                    <div class="small mt-2">
+                                        <span class="o_rental_legend bg-primary opacity-50"/> Invoiced
+                                        <span class="o_rental_legend bg-success ms-3"/> Collected
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Expiring contracts -->
+                        <div class="col-lg-5">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">Leases ending in the next 60 days</h5>
+                                    <div t-if="!d.expiring.length" class="text-muted py-4 text-center">
+                                        <i class="oi me-1" data-icon="check_circle"/>Nothing to renew soon.
+                                    </div>
+                                    <table t-else="" class="table table-sm table-hover mb-0">
+                                        <tbody>
+                                            <tr t-foreach="d.expiring" t-as="c" t-key="c.id"
+                                                class="cursor-pointer" t-on-click="() => this.openContract(c.id)">
+                                                <td>
+                                                    <div class="fw-bold" t-out="c.property"/>
+                                                    <div class="small text-muted"><t t-out="c.tenant"/> · <t t-out="c.name"/></div>
+                                                </td>
+                                                <td class="text-end align-middle">
+                                                    <span t-attf-class="badge {{ c.days &lt; 30 ? 'text-bg-danger' : 'text-bg-warning' }}">
+                                                        <t t-out="c.days"/> days
+                                                    </span>
+                                                    <div class="small text-muted" t-out="c.end_date"/>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Who paid and who still owes -->
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <h5 class="card-title">Rent by tenant</h5>
+                            <div t-if="!d.tenants.length" class="text-muted py-3 text-center">No rent invoiced yet.</div>
+                            <table t-else="" class="table table-sm table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Tenant</th>
+                                        <th class="text-end">Paid</th>
+                                        <th class="text-end">Due</th>
+                                        <th class="text-end">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="d.tenants" t-as="t" t-key="t.id"
+                                        class="cursor-pointer" t-on-click="() => this.openTenant(t.id)">
+                                        <td class="fw-bold" t-out="t.name"/>
+                                        <td class="text-end text-success" t-out="t.received"/>
+                                        <td t-attf-class="text-end {{ t.has_due ? 'text-danger fw-bold' : 'text-muted' }}" t-out="t.due"/>
+                                        <td class="text-end">
+                                            <span t-if="t.has_due" class="badge text-bg-danger">Owes rent</span>
+                                            <span t-else="" class="badge text-bg-success">Paid up</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

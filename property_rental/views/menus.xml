@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rental_dashboard_action" model="ir.actions.client">
+        <field name="name">Dashboard</field>
+        <field name="tag">property_rental.dashboard</field>
+    </record>
+
+    <menuitem id="menu_root" name="Property Rental" sequence="30"
+              groups="group_rental_user"
+              action="rental_dashboard_action"
+              web_icon="property_rental,static/description/icon.png"/>
+
+    <menuitem id="menu_dashboard" name="Dashboard" parent="menu_root" sequence="1"
+              action="rental_dashboard_action"/>
+
+    <menuitem id="menu_properties" name="Properties" parent="menu_root" sequence="10"
+              action="rental_property_action"/>
+
+    <menuitem id="menu_leasing" name="Leasing" parent="menu_root" sequence="20"/>
+    <menuitem id="menu_contracts" name="Contracts" parent="menu_leasing" sequence="10"
+              action="rental_contract_action"/>
+    <menuitem id="menu_tenants" name="Tenants" parent="menu_leasing" sequence="20"
+              action="rental_tenant_action"/>
+    <menuitem id="menu_meter_readings" name="Meter Readings" parent="menu_leasing" sequence="30"
+              action="rental_meter_reading_action"/>
+
+    <menuitem id="menu_maintenance" name="Maintenance" parent="menu_root" sequence="30"
+              action="rental_maintenance_action"/>
+
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_root" sequence="90"/>
+    <menuitem id="menu_rent_invoices" name="Rent Invoices" parent="menu_reporting" sequence="10"
+              action="rental_invoice_action" groups="account.group_account_invoice"/>
+    <menuitem id="menu_rent_payments" name="Rent Payments" parent="menu_reporting" sequence="15"
+              action="rental_payment_action" groups="account.group_account_invoice"/>
+    <menuitem id="menu_owner_statement" name="Owner Statement" parent="menu_reporting" sequence="20"
+              action="rental_owner_statement_action" groups="group_rental_manager"/>
+
+    <menuitem id="menu_configuration" name="Configuration" parent="menu_root" sequence="100"
+              groups="group_rental_manager"/>
+    <menuitem id="menu_amenities" name="Amenities" parent="menu_configuration" sequence="10"
+              action="rental_property_tag_action"/>
+</odoo>

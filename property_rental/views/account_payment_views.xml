@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lease and collector on the payment form -->
+    <record id="account_payment_view_form_inherit_rental" model="ir.ui.view">
+        <field name="name">account.payment.form.inherit.property_rental</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <field name="memo" position="after">
+                <field name="rental_contract_id" invisible="not rental_contract_id" readonly="1"/>
+                <field name="rental_received_by_id" invisible="not rental_contract_id"
+                       widget="many2one_avatar_user"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- "Received By" in the Pay wizard of rent invoices -->
+    <record id="account_payment_register_view_form_inherit_rental" model="ir.ui.view">
+        <field name="name">account.payment.register.form.inherit.property_rental</field>
+        <field name="model">account.payment.register</field>
+        <field name="inherit_id" ref="account.view_account_payment_register_form"/>
+        <field name="arch" type="xml">
+            <field name="payment_date" position="after">
+                <field name="rental_contract_id" invisible="1"/>
+                <field name="rental_received_by_id" invisible="not rental_contract_id"
+                       options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Reporting > Rent Payments -->
+    <record id="rental_payment_view_list" model="ir.ui.view">
+        <field name="name">account.payment.list.rental</field>
+        <field name="model">account.payment</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Rent Payments" create="false" decoration-muted="state in ('draft', 'canceled', 'rejected')">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="rental_contract_id"/>
+                <field name="rental_property_id" optional="show"/>
+                <field name="partner_id" string="Paid By"/>
+                <field name="rental_received_by_id" widget="many2one_avatar_user"/>
+                <field name="journal_id" string="Method" optional="show"/>
+                <field name="memo" optional="hide"/>
+                <field name="company_id" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Total Received"/>
+                <field name="state" widget="badge" decoration-success="state in ('paid', 'reconciled')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="rental_payment_view_search" model="ir.ui.view">
+        <field name="name">account.payment.search.rental</field>
+        <field name="model">account.payment</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Rent Payments">
+                <field name="partner_id" string="Paid By"/>
+                <field name="rental_contract_id"/>
+                <field name="rental_property_id"/>
+                <field name="rental_received_by_id"/>
+                <filter name="filter_mine" string="Received by Me" domain="[('rental_received_by_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_tenant" string="Tenant" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_received_by" string="Received By" context="{'group_by': 'rental_received_by_id'}"/>
+                    <filter name="group_property" string="Property" context="{'group_by': 'rental_property_id'}"/>
+                    <filter name="group_contract" string="Lease Contract" context="{'group_by': 'rental_contract_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="rental_payment_action" model="ir.actions.act_window">
+        <field name="name">Rent Payments</field>
+        <field name="res_model">account.payment</field>
+        <field name="view_mode">list,form,graph</field>
+        <field name="view_id" ref="rental_payment_view_list"/>
+        <field name="search_view_id" ref="rental_payment_view_search"/>
+        <field name="domain">[('rental_contract_id', '!=', False)]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No rent received yet</p>
+            <p>Open a rent invoice and click <b>Pay</b> to record the money received from a tenant.</p>
+        </field>
+    </record>
+</odoo>

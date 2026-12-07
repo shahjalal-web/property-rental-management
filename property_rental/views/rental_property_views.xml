@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ===================== FORM ===================== -->
+    <record id="rental_property_view_form" model="ir.ui.view">
+        <field name="name">rental.property.form</field>
+        <field name="model">rental.property</field>
+        <field name="arch" type="xml">
+            <form string="Property">
+                <header>
+                    <button name="action_set_maintenance" type="object" string="Send to Maintenance"
+                            invisible="state != 'available'"/>
+                    <button name="action_set_available" type="object" string="Mark Available"
+                            class="btn-primary" invisible="state != 'maintenance'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_contracts" type="object" class="oe_stat_button" icon="contract">
+                            <field name="contract_count" widget="statinfo" string="Contracts"/>
+                        </button>
+                        <button name="action_view_maintenance" type="object" class="oe_stat_button" icon="build">
+                            <field name="maintenance_count" widget="statinfo" string="Open Requests"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Rented" bg_color="text-bg-success" invisible="state != 'rented'"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                    <div class="oe_title">
+                        <field name="code" class="text-muted"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Green View Apartment 4B"/>
+                        </h1>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"
+                               placeholder="Amenities..."/>
+                    </div>
+                    <group>
+                        <group string="General">
+                            <field name="property_type"/>
+                            <field name="owner_id"/>
+                            <field name="manager_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Rent">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="rent_amount"/>
+                            <field name="deposit_amount"/>
+                            <field name="management_fee_percent"/>
+                            <field name="current_tenant_id" invisible="not current_tenant_id"/>
+                            <field name="current_contract_id" invisible="not current_contract_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Details" name="details">
+                            <group>
+                                <group string="Address">
+                                    <label for="street" string="Address"/>
+                                    <div class="o_address_format">
+                                        <field name="street" placeholder="Street..." class="o_address_street"/>
+                                        <field name="street2" placeholder="Street 2..." class="o_address_street"/>
+                                        <field name="city" placeholder="City" class="o_address_city"/>
+                                        <field name="state_id" placeholder="State" class="o_address_state"
+                                               options="{'no_open': True, 'no_quick_create': True}"/>
+                                        <field name="zip" placeholder="ZIP" class="o_address_zip"/>
+                                        <field name="country_id" placeholder="Country" class="o_address_country"
+                                               options="{'no_open': True, 'no_create': True}"/>
+                                    </div>
+                                </group>
+                                <group string="Specifications">
+                                    <field name="area"/>
+                                    <field name="bedrooms"/>
+                                    <field name="bathrooms"/>
+                                    <field name="floor"/>
+                                    <field name="furnishing"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Contracts" name="contracts">
+                            <field name="contract_ids" readonly="1">
+                                <list decoration-muted="state in ('expired', 'cancelled')">
+                                    <field name="name"/>
+                                    <field name="tenant_id"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="rent_amount"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'running'"
+                                           decoration-warning="state == 'expired'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Description" name="description">
+                            <field name="description" placeholder="Describe the property..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ===================== LIST ===================== -->
+    <record id="rental_property_view_list" model="ir.ui.view">
+        <field name="name">rental.property.list</field>
+        <field name="model">rental.property</field>
+        <field name="arch" type="xml">
+            <list string="Properties" decoration-muted="state == 'maintenance'">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="property_type"/>
+                <field name="city"/>
+                <field name="owner_id" optional="show"/>
+                <field name="current_tenant_id" optional="show"/>
+                <field name="manager_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="area" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="rent_amount" sum="Total Rent"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'available'"
+                       decoration-info="state == 'rented'"
+                       decoration-warning="state == 'maintenance'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ===================== KANBAN ===================== -->
+    <record id="rental_property_view_kanban" model="ir.ui.view">
+        <field name="name">rental.property.kanban</field>
+        <field name="model">rental.property</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" sample="1">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="d-flex align-items-center me-2">
+                            <field name="image_128" widget="image" options="{'img_class': 'object-fit-cover'}"/>
+                        </aside>
+                        <main>
+                            <field name="name" class="fw-bolder fs-5"/>
+                            <field name="code" class="text-muted small"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <div t-if="record.city.raw_value" class="small">
+                                <i class="oi" data-icon="location_on" title="City"/> <field name="city"/>
+                            </div>
+                            <div t-if="record.current_tenant_id.raw_value" class="small">
+                                <i class="oi" data-icon="person" title="Tenant"/> <field name="current_tenant_id"/>
+                            </div>
+                            <footer class="pt-1">
+                                <div class="fw-bold">
+                                    <field name="rent_amount" widget="monetary"/> / month
+                                </div>
+                                <div class="ms-auto d-flex gap-1">
+                                    <field name="activity_ids" widget="kanban_activity"/>
+                                    <field name="manager_id" widget="many2one_avatar_user"/>
+                                </div>
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ===================== PIVOT & GRAPH ===================== -->
+    <record id="rental_property_view_pivot" model="ir.ui.view">
+        <field name="name">rental.property.pivot</field>
+        <field name="model">rental.property</field>
+        <field name="arch" type="xml">
+            <pivot string="Properties" sample="1">
+                <field name="city" type="row"/>
+                <field name="state" type="col"/>
+                <field name="rent_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="rental_property_view_graph" model="ir.ui.view">
+        <field name="name">rental.property.graph</field>
+        <field name="model">rental.property</field>
+        <field name="arch" type="xml">
+            <graph string="Properties" type="pie" sample="1">
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ===================== SEARCH ===================== -->
+    <record id="rental_property_view_search" model="ir.ui.view">
+        <field name="name">rental.property.search</field>
+        <field name="model">rental.property</field>
+        <field name="arch" type="xml">
+            <search string="Properties">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="city"/>
+                <field name="owner_id"/>
+                <field name="current_tenant_id"/>
+                <field name="tag_ids"/>
+                <filter name="filter_available" string="Available" domain="[('state', '=', 'available')]"/>
+                <filter name="filter_rented" string="Rented" domain="[('state', '=', 'rented')]"/>
+                <filter name="filter_maintenance" string="Under Maintenance" domain="[('state', '=', 'maintenance')]"/>
+                <separator/>
+                <filter name="filter_my" string="My Properties" domain="[('manager_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_type" string="Property Type" context="{'group_by': 'property_type'}"/>
+                    <filter name="group_city" string="City" context="{'group_by': 'city'}"/>
+                    <filter name="group_owner" string="Owner" context="{'group_by': 'owner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ===================== ACTION ===================== -->
+    <record id="rental_property_action" model="ir.actions.act_window">
+        <field name="name">Properties</field>
+        <field name="res_model">rental.property</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first rental property</p>
+            <p>Track apartments, houses, offices and shops you rent out.</p>
+        </field>
+    </record>
+
+</odoo>

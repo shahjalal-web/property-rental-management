@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_rent_overdue" model="mail.template">
+        <field name="name">Property Rental: Overdue Rent Reminder</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="subject">Rent overdue: {{ object.name }} ({{ object.rental_contract_id.property_id.name }})</field>
+        <field name="description">Sent automatically when a rent invoice is overdue after the grace period</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Tenant</t>,</p>
+    <p>
+        Our records show that the rent invoice <strong t-out="object.name or ''">INV/001</strong>
+        for <strong t-out="object.rental_contract_id.property_id.name or ''">Apartment 4B</strong>
+        was due on <t t-out="format_date(object.invoice_date_due)">01/01/2027</t>
+        and <strong t-out="format_amount(object.amount_residual, object.currency_id)">$1,000.00</strong> is still unpaid.
+    </p>
+    <p>
+        As per your lease agreement, a late fee of
+        <t t-out="object.rental_contract_id.late_fee_percent">5</t>% has been applied.
+        Please make the payment at your earliest convenience.
+    </p>
+    <p>If you have already paid, please ignore this message.</p>
+    <p>Best regards,<br/><t t-out="object.company_id.name or ''">Company</t></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="False"/>
+    </record>
+</odoo>
