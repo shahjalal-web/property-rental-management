@@ -37,7 +37,12 @@ class RentalContract(models.Model):
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company,
     )
-    currency_id = fields.Many2one(related='company_id.currency_id')
+    currency_id = fields.Many2one(
+        'res.currency', string='Currency', required=True,
+        compute='_compute_currency_id', store=True, readonly=False, precompute=True,
+        help='Currency of the rent, the deposit and every invoice of this lease.',
+    )
+    company_currency_id = fields.Many2one(related='company_id.currency_id', string='Company Currency')
 
     # ---- Period ------------------------------------------------------------
     start_date = fields.Date(required=True, default=fields.Date.context_today, tracking=True)
@@ -109,6 +114,13 @@ class RentalContract(models.Model):
     # ------------------------------------------------------------------------
     # Computes & constraints
     # ------------------------------------------------------------------------
+    @api.depends('property_id', 'company_id')
+    def _compute_currency_id(self):
+        for contract in self:
+            contract.currency_id = (
+                contract.property_id.currency_id or contract.company_id.currency_id or self.env.company.currency_id
+            )
+
     @api.depends('property_id')
     def _compute_amounts(self):
         for contract in self:
@@ -373,6 +385,7 @@ class RentalContract(models.Model):
             'company_id': self.company_id.id,
             'invoice_date': invoice_date or fields.Date.context_today(self),
             'invoice_origin': self.name,
+            'currency_id': self.currency_id.id,
             'rental_contract_id': self.id,
             'rental_invoice_type': invoice_type,
             'invoice_line_ids': [Command.create(line) for line in lines],

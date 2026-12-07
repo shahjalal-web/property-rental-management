@@ -44,7 +44,12 @@ class RentalProperty(models.Model):
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company,
     )
-    currency_id = fields.Many2one(related='company_id.currency_id')
+    currency_id = fields.Many2one(
+        'res.currency', string='Currency', required=True,
+        compute='_compute_currency_id', store=True, readonly=False, precompute=True,
+        help='Currency of the rent and deposit. Defaults to the company currency; '
+             'activate other currencies in Accounting to rent in a foreign currency.',
+    )
 
     # ---- Money ---------------------------------------------------------------
     rent_amount = fields.Monetary(string='Monthly Rent', tracking=True)
@@ -135,6 +140,11 @@ class RentalProperty(models.Model):
         }
         return action
 
+    @api.depends('company_id')
+    def _compute_currency_id(self):
+        for prop in self:
+            prop.currency_id = prop.company_id.currency_id or self.env.company.currency_id
+
     @api.model
     def get_rental_dashboard_data(self):
         """Figures for the OWL dashboard, already formatted for display."""
@@ -164,15 +174,20 @@ class RentalProperty(models.Model):
             lambda m: m.payment_state in ('not_paid', 'partial') and m.invoice_date_due < today
         )
 
+        # Leases can be in foreign currencies: every figure below is in the company currency,
+        # using the *_signed amounts of the invoices (converted at the invoice rate).
+        def to_company(amount, from_currency):
+            return from_currency._convert(amount, currency, company, today)
+
         # All-time totals, and the same figures per tenant
-        total_invoiced = sum(rent_moves.mapped('amount_total'))
-        total_due = sum(rent_moves.mapped('amount_residual'))
+        total_invoiced = sum(rent_moves.mapped('amount_total_signed'))
+        total_due = sum(rent_moves.mapped('amount_residual_signed'))
         tenant_totals = {}
         for move in rent_moves:
             tenant = move.rental_contract_id.tenant_id
             row = tenant_totals.setdefault(tenant, {'received': 0.0, 'due': 0.0})
-            row['received'] += move.amount_total - move.amount_residual
-            row['due'] += move.amount_residual
+            row['received'] += move.amount_total_signed - move.amount_residual_signed
+            row['due'] += move.amount_residual_signed
         tenants = sorted(tenant_totals.items(), key=lambda item: (-item[1]['due'], -item[1]['received']))
         payments_count = self.env['account.payment'].search_count([
             ('rental_contract_id', '!=', False),
@@ -187,8 +202,8 @@ class RentalProperty(models.Model):
             start = month_start - relativedelta(months=i)
             end = start + relativedelta(months=1)
             moves = rent_moves.filtered(lambda m: start <= m.invoice_date < end)
-            invoiced = sum(moves.mapped('amount_total'))
-            collected = invoiced - sum(moves.mapped('amount_residual'))
+            invoiced = sum(moves.mapped('amount_total_signed'))
+            collected = invoiced - sum(moves.mapped('amount_residual_signed'))
             months.append({
                 'label': start.strftime('%b %Y'),
                 'invoiced': invoiced,
@@ -213,9 +228,10 @@ class RentalProperty(models.Model):
             'rented': by_state['rented'],
             'maintenance': by_state['maintenance'],
             'occupancy': round(by_state['rented'] * 100 / total) if total else 0,
-            'rent_roll': money(sum(running.mapped('rent_amount'))),
+            'rent_roll': money(sum(to_company(c.rent_amount, c.currency_id) for c in running)),
+            'foreign_count': len(running.filtered(lambda c: c.currency_id != currency)),
             'running_count': len(running),
-            'overdue_amount': money(sum(overdue.mapped('amount_residual'))),
+            'overdue_amount': money(sum(overdue.mapped('amount_residual_signed'))),
             'overdue_count': len(overdue),
             'total_received': money(total_invoiced - total_due),
             'total_due': money(total_due),

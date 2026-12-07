@@ -114,3 +114,73 @@ class RentalDemo(models.AbstractModel):
         # Run the daily jobs once: late fees, overdue emails, renewal reminders.
         self.env['rental.contract']._cron_apply_late_fees()
         self.env['rental.contract']._cron_expire_and_remind()
+
+    @api.model
+    def _load_currency_scenario(self):
+        """A lease in a foreign currency (USD, or EUR when the company already uses USD)."""
+        company = self.env.company
+        today = fields.Date.context_today(self)
+        code = 'EUR' if company.currency_id.name == 'USD' else 'USD'
+        foreign = self.env['res.currency'].with_context(active_test=False).search([('name', '=', code)], limit=1)
+        foreign.active = True
+        # Rates are "foreign units per 1 company unit". For BDT: 1 USD = 120 BDT three months ago, 122 since last week.
+        per_company_unit = {'BDT': (1 / 120, 1 / 122)}.get(company.currency_id.name, (0.92, 0.90))
+        Rate = self.env['res.currency.rate']
+        for date, rate in (
+            (today.replace(day=1) - relativedelta(months=3), per_company_unit[0]),
+            # A rate applies from the day after its date, so date the latest one a week ago.
+            (today - relativedelta(days=7), per_company_unit[1]),
+        ):
+            if not Rate.search_count([('currency_id', '=', foreign.id), ('name', '=', date), ('company_id', '=', company.id)]):
+                Rate.create({'currency_id': foreign.id, 'name': date, 'rate': rate, 'company_id': company.id})
+
+        tenant = self.env['res.partner'].create({
+            'name': 'Nordic Green Energy AB',
+            'is_company': True,
+            'email': 'bd-office@nordicgreen.example.com',
+            'country_id': self.env.ref('base.se').id,
+        })
+        prop = self.env['rental.property'].create({
+            'name': 'Baridhara Diplomatic Residence',
+            'property_type': 'house',
+            'owner_id': self.env.ref('property_rental.demo_owner_karim').id,
+            'manager_id': self.env.ref('property_rental.demo_user_manager').id,
+            'currency_id': foreign.id,
+            'rent_amount': 2500,
+            'deposit_amount': 5000,
+            'street': 'Road 8, Baridhara Diplomatic Zone',
+            'city': 'Dhaka',
+            'country_id': self.env.ref('base.bd').id,
+            'area': 4200,
+            'bedrooms': 5,
+            'bathrooms': 5,
+            'furnishing': 'full',
+            'tag_ids': [fields.Command.set([
+                self.env.ref(f'property_rental.{tag}').id
+                for tag in ('tag_security', 'tag_generator', 'tag_parking', 'tag_pool', 'tag_gym')
+            ])],
+            'image_1920': self.env.ref('property_rental.demo_property_family_house').image_1920,
+        })
+        contract = self.env['rental.contract'].create({
+            'property_id': prop.id,
+            'tenant_id': tenant.id,
+            'start_date': today.replace(day=1) - relativedelta(months=3),
+            'end_date': today.replace(day=1) + relativedelta(months=21, days=-1),
+            'notes': '<p>Rent is paid in US dollars by bank transfer from the head office.</p>',
+        })
+        contract.action_start()
+        invoices = self._invoice_until_today(contract).sorted('invoice_date')
+        bank = self.env['account.journal'].search(
+            [('type', '=', 'bank'), ('company_id', '=', company.id)], limit=1)
+        self._pay(invoices[:-1], self.env.ref('base.user_admin'), bank, days_late=2)
+        contract.action_invoice_deposit()
+        self._pay(contract.deposit_invoice_id, self.env.ref('base.user_admin'), bank, days_late=0)
+
+    @api.model
+    def _finalize(self):
+        """Demo records are created by OdooBot: hand them over to the administrator."""
+        root, admin = self.env.ref('base.user_root'), self.env.ref('base.user_admin')
+        self = self.with_context(tracking_disable=True)
+        self.env['rental.property'].with_context(active_test=False).search(
+            [('manager_id', 'in', (root.id, False))]).manager_id = admin
+        self.env['rental.maintenance.request'].search([('user_id', 'in', (root.id, False))]).user_id = admin

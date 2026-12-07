@@ -20,6 +20,8 @@ requests, a tenant portal and a management dashboard.
 | Maintenance | Requests with priority, category, assignee and cost; tenants can submit from the portal |
 | Portal | `/my/leases`: leases, invoices, agreement PDF, maintenance requests |
 | Reports | Lease agreement PDF, owner statement PDF with management fee |
+| Payments | Who paid and which staff member received the money, per lease, per tenant and per collector |
+| Multi-currency | Leases in any active currency, converted to the company currency in the dashboard and reports |
 | Dashboard | OWL client action: occupancy, rent roll, overdue rent, invoiced vs collected, expiring leases |
 
 ## Scheduled actions

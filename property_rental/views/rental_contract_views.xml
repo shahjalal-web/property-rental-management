@@ -77,6 +77,8 @@
                             <field name="days_remaining" invisible="state != 'running'"
                                    decoration-danger="days_remaining &lt; 30"/>
                             <field name="currency_id" invisible="1"/>
+                            <field name="currency_id" groups="base.group_multi_currency"
+                                   readonly="state != 'draft'" options="{'no_create': True}"/>
                             <field name="rent_amount" readonly="state != 'draft'"/>
                             <field name="total_value"/>
                             <field name="amount_received" decoration-success="amount_received &gt; 0"/>

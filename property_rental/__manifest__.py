@@ -1,6 +1,6 @@
 {
     'name': 'Property Rental Management',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Services/Property Rental',
     'summary': 'Properties, tenants, leases, automatic rent invoices, late fees, maintenance and tenant portal',
     'description': """

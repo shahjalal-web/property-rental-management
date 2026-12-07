@@ -44,6 +44,8 @@
                         </group>
                         <group string="Rent">
                             <field name="currency_id" invisible="1"/>
+                            <field name="currency_id" groups="base.group_multi_currency"
+                                   options="{'no_create': True}"/>
                             <field name="rent_amount"/>
                             <field name="deposit_amount"/>
                             <field name="management_fee_percent"/>

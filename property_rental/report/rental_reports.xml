@@ -145,7 +145,12 @@
                                     <td><span t-out="line['invoice']"/></td>
                                     <td><span t-out="line['property']"/></td>
                                     <td><span t-out="line['tenant']"/></td>
-                                    <td class="text-end"><span t-out="line['invoiced']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    <td class="text-end">
+                                        <span t-out="line['invoiced']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                        <div t-if="line['original_amount']" class="small text-muted">
+                                            <span t-out="line['original_amount']" t-options="{'widget': 'monetary', 'display_currency': line['original_currency']}"/>
+                                        </div>
+                                    </td>
                                     <td class="text-end"><span t-out="line['collected']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
                                     <td class="text-end">
                                         <span t-out="line['fee']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>

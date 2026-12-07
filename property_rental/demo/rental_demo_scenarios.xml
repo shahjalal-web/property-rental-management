@@ -231,6 +231,7 @@
 
     <!-- Play out the history: invoices, payments, renewal, refund, late fees, reminders -->
     <function model="rental.demo" name="_load_scenarios"/>
+    <function model="rental.demo" name="_load_currency_scenario"/>
 
     <!-- ===================== MAINTENANCE (every state) ===================== -->
     <record id="demo_maintenance_light" model="rental.maintenance.request">
@@ -300,4 +301,6 @@
         <field name="category">cleaning</field>
         <field name="priority">2</field>
     </record>
+
+    <function model="rental.demo" name="_finalize"/>
 </odoo>

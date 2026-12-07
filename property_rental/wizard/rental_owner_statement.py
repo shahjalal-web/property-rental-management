@@ -34,14 +34,18 @@ class RentalOwnerStatement(models.TransientModel):
         lines = []
         for move in moves:
             prop = move.rental_contract_id.property_id
-            collected = move.amount_total - move.amount_residual
+            # Company currency, so that leases in foreign currencies add up correctly.
+            invoiced = move.amount_total_signed
+            collected = invoiced - move.amount_residual_signed
             fee = self.currency_id.round(collected * prop.management_fee_percent / 100)
             lines.append({
                 'date': move.invoice_date,
                 'invoice': move.name,
                 'property': prop.display_name,
                 'tenant': move.partner_id.display_name,
-                'invoiced': move.amount_total,
+                'invoiced': invoiced,
+                'original_amount': move.amount_total if move.currency_id != self.currency_id else False,
+                'original_currency': move.currency_id,
                 'collected': collected,
                 'fee_percent': prop.management_fee_percent,
                 'fee': fee,

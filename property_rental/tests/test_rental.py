@@ -195,3 +195,41 @@ class TestPropertyRental(AccountTestInvoicingCommon):
         self.assertEqual(data['collection_rate'], 50)
         self.assertEqual([t['id'] for t in data['tenants']], [self.tenant.id])
         self.assertTrue(data['tenants'][0]['has_due'])
+
+    # ---- Multi-currency ---------------------------------------------------
+    def test_lease_in_foreign_currency(self):
+        company_currency = self.env.company.currency_id
+        self.assertEqual(self.property.currency_id, company_currency, 'Defaults to the company currency')
+
+        # Default test rates: 1 company unit = 2 foreign units
+        foreign = self.setup_other_currency('EUR' if company_currency.name != 'EUR' else 'GBP')
+        prop = self.env['rental.property'].create({
+            'name': 'Embassy House',
+            'currency_id': foreign.id,
+            'rent_amount': 1000,
+            'owner_id': self.partner_b.id,
+        })
+        contract = self._contract(property_id=prop.id)
+        self.assertEqual(contract.currency_id, foreign, 'The lease follows the property currency')
+        contract.action_start()
+        invoice = contract._create_rent_invoice()
+        self.assertEqual(invoice.currency_id, foreign)
+        self.assertEqual(invoice.amount_total, 1000)
+        self.assertEqual(invoice.amount_total_signed, 500, 'Converted to the company currency')
+
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids,
+        ).create({}).action_create_payments()
+        self.assertEqual(contract.amount_received, 1000, 'Lease totals stay in the lease currency')
+        self.assertEqual(self.tenant.rental_amount_received, 500, 'Tenant totals are in the company currency')
+
+        data = self.env['rental.property'].get_rental_dashboard_data()
+        self.assertEqual(data['foreign_count'], 1)
+        statement = self.env['rental.owner.statement'].create({
+            'owner_id': self.partner_b.id,
+            'date_from': invoice.invoice_date,
+            'date_to': invoice.invoice_date,
+        })
+        line = statement._get_statement_lines()[0]
+        self.assertEqual(line['invoiced'], 500)
+        self.assertEqual(line['original_amount'], 1000)

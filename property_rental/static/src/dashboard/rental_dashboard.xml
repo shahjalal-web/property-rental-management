@@ -35,6 +35,9 @@
                                     <div class="text-muted small">Monthly Rent Roll</div>
                                     <div class="fs-2 fw-bold text-primary" t-out="d.rent_roll"/>
                                     <div class="small mt-2"><t t-out="d.running_count"/> running contracts</div>
+                                    <div t-if="d.foreign_count" class="small text-muted">
+                                        incl. <t t-out="d.foreign_count"/> in foreign currency, converted
+                                    </div>
                                 </div>
                             </div>
                         </div>
